@@ -68,11 +68,9 @@ function calculateFee(miles) {
 
   // 2. Updated pricing tiers to ensure fair pay for distance
   if (adjustedMiles >= 0 && adjustedMiles <= 3) return 7;   // Short trips
-  if (adjustedMiles > 3 && adjustedMiles <= 6) return 12;  // Medium trips
-  if (adjustedMiles > 6 && adjustedMiles <= 9) return 18;  // Long trips
-  if (adjustedMiles > 9 && adjustedMiles <= 13) return 35; // Extra long trips ($20+ target)
+  if (adjustedMiles > 3 && adjustedMiles <= 5) return 12;  // Medium trips
   
-  throw new Error("Outside delivery zone (13+ miles)");
+  throw new Error("Outside delivery zone (6+ miles)");
 }
 
 module.exports = {
