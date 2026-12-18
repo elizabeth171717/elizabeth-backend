@@ -10,7 +10,7 @@ const { initBroadcast } = require("./utils/broadcast");
 
 const tenantConfigs = require("./config/tenantConfigs");
 const paymentRoutes = require("./routes/paymentRoutes");
-
+const rewardsRoutes = require("./routes/rewardsRoutes");
 const deliveryFeeRoutes = require("./routes/deliveryFeeRoutes");
 const orderRoutes = require("./routes/orderRoutes");
 const portfolioRoutes = require("./routes/portfolioRoutes");
@@ -60,7 +60,9 @@ const corsOptions = {
       console.log("❌ Origin not allowed by CORS");
       callback(new Error("Not allowed by CORS"));
     }
+
   },
+  credentials: true, // ADD THIS LINE
 };
 
 
@@ -77,7 +79,7 @@ app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // ✅ Multi-tenant API Routes
 app.use("/api", paymentRoutes);
-
+app.use("/api", rewardsRoutes);
 app.use("/api", deliveryFeeRoutes);
 app.use("/api", orderRoutes);
 app.use("/api", portfolioRoutes);

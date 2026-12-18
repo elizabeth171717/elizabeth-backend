@@ -3,6 +3,8 @@ const nodemailer = require('nodemailer');
 const tenantConfigs = require('../config/tenantConfigs'); // adjust path if needed
 
 async function sendEmail(customerEmail, customerName, orderData, client) {
+  const rewardEarned = Number(orderData.rewardEarned || 0);
+  const rewardsBalance = Number(orderData.rewardsBalance || 0);
   const tenant = tenantConfigs[client];
 
   if (!tenant) {
@@ -96,10 +98,38 @@ const orderSummary = `
           border: 10px solid #eee;
         "
       >
-        <img
-          src="https://www.rricuratamales.com/logo.png" alt="Rricura Logo"
-          style="height: 40px; display: block; margin-bottom: 20px"
-        />
+       <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+  <tr>
+    <td style="width: 60%; vertical-align: top;">
+      <img
+        src="https://www.rricuratamales.com/logo.png"
+        alt="Rricura Logo"
+        style="height: 40px; display: block;"
+      />
+    </td>
+
+    <td style="width: 40%; vertical-align: top; text-align: right;">
+      <div style="
+        display: inline-block;
+        background: #fff7ed;
+        border: 1px solid #f3c28b;
+        border-radius: 8px;
+        padding: 8px 12px;
+        text-align: center;
+      ">
+        <div style="font-size: 26px; font-weight: bold; color: #287a43;">
+          +$${rewardEarned.toFixed(2)}
+        </div>
+        <div style="font-size: 12px; font-weight: bold; color: #9d0759;">
+          REWARDS
+        </div>
+        <div style="font-size: 11px; color: #555;">
+          You earned this on this order!
+        </div>
+      </div>
+    </td>
+  </tr>
+</table>
 
         <p style="margin: 5px 0">
           <strong>Order #: ${orderData.orderNumber}</strong>
@@ -160,6 +190,17 @@ ${discount > 0 ? `
     <td><strong>Tip:</strong></td>
     <td style="text-align: right">$${tip.toFixed(2)}</td>
   </tr>
+
+    ${rewardsRedeemed > 0 ? `
+    <tr>
+      <td style="padding-top: 8px; color: #287a43;">
+        <strong>Rricura Rewards Redeemed:</strong>
+      </td>
+      <td style="text-align: right; padding-top: 8px; color: #287a43;">
+        <strong>-$${rewardsRedeemed.toFixed(2)}</strong>
+      </td>
+    </tr>
+  ` : ""}
   <tr>
     <td style="padding-top: 8px; font-size: 16px">
       <strong>Total:</strong>

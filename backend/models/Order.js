@@ -21,6 +21,16 @@ const orderSchema = new mongoose.Schema({
   tax: { type: Number, required: true },
   tip: { type: Number, required: false },
   discount: { type: Number },   // how much was taken off
+  discount: { type: Number },
+rewardsRedeemed: {
+  type: Number,
+  default: 0,
+},
+rewardsRedeemedCents: {
+  type: Number,
+  default: 0,
+},
+coupon: { type: String },
 coupon: { type: String },     // which code was used
 orderType: { type: String },
   total: { type: Number, required: true },
