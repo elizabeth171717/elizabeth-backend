@@ -4,8 +4,7 @@ const tenantConfigs = require('../config/tenantConfigs'); // adjust path if need
 
 async function sendEmail(customerEmail, customerName, orderData, client) {
   const rewardEarned = Number(orderData.rewardEarned || 0);
-  const rewardsBalance = Number(orderData.rewardsBalance || 0);
-  const tenant = tenantConfigs[client];
+    const tenant = tenantConfigs[client];
 
   if (!tenant) {
     console.error(`❌ No email config found for client: ${client}`);
@@ -27,15 +26,18 @@ async function sendEmail(customerEmail, customerName, orderData, client) {
   orderNumber,
   subtotal, tax, tip = 0, total,
   deliveryDate, deliveryTime, deliveryAddress, discount = 0,  // ✅ default to 0 so it won’t break
+   fulfillmentMethod,
+   rewardsRedeemed = 0,
   coupon = "",    // ✅ default to empty string
   customerMessage = ""   // ✅ ADD THIS
 } = orderData;
 
 
 const items = orderData.items || [];
+const isPickup = fulfillmentMethod === "pickup";
 
+const deliveryFee = isPickup ? 0 : Number(deliveryAddress?.fee || 0);
 
-const deliveryFee = deliveryAddress?.fee || 0; // ✅ Pull it from inside deliveryAddress
 
 
 
@@ -182,10 +184,10 @@ ${discount > 0 ? `
     <td><strong>Tax:</strong></td>
     <td style="text-align: right">$${tax.toFixed(2)}</td>
   </tr>
-  <tr>
-    <td><strong>Delivery Fee:</strong></td>
-    <td style="text-align: right">$${deliveryFee.toFixed(2)}</td>
-  </tr>
+ <tr>
+  <td><strong>${isPickup ? "Pickup Fee:" : "Delivery Fee:"}</strong></td>
+  <td style="text-align: right">$${deliveryFee.toFixed(2)}</td>
+</tr>
   <tr>
     <td><strong>Tip:</strong></td>
     <td style="text-align: right">$${tip.toFixed(2)}</td>
@@ -211,30 +213,49 @@ ${discount > 0 ? `
   </tr>
 </table>
 
+<!-- Fulfillment Details -->
 
-      <!-- Delivery Info -->
 <h2 style="color: #9d0759; font-size: 18px; margin-bottom: 6px;">
-  Delivery Details
+  ${isPickup ? "Pickup Details" : "Delivery Details"}
 </h2>
 
 <table style="width: 100%; margin-bottom: 10px; font-size: 15px; line-height: 1.6;">
+
   <tr>
     <td style="padding: 6px 0;">
-      📅 <strong>Delivery Date:</strong> ${deliveryDate}
+      <strong>Fulfillment Method:</strong>
+      ${isPickup ? "Free Pickup" : "Delivery"}
     </td>
   </tr>
+
   <tr>
     <td style="padding: 6px 0;">
-      ⏰ <strong>Delivery Time:</strong> ${deliveryTime}
+      📅 <strong>${isPickup ? "Pickup Date:" : "Delivery Date:"}</strong>
+      ${deliveryDate}
     </td>
   </tr>
+
   <tr>
     <td style="padding: 6px 0;">
-      📍 <strong>Delivery Address:</strong><br />
-      ${deliveryAddress?.street || "N/A"}<br />
-      ${deliveryAddress?.city || ""}, ${deliveryAddress?.state || ""} ${deliveryAddress?.zip || ""}
+      ⏰ <strong>${isPickup ? "Pickup Time:" : "Delivery Time:"}</strong>
+      ${deliveryTime}
     </td>
   </tr>
+
+  <tr>
+    <td style="padding: 6px 0;">
+      📍 <strong>${isPickup ? "Pickup Location:" : "Delivery Address:"}</strong><br />
+
+      ${
+        isPickup
+          ? "3446 Buford Hwy NE, Brookhaven, GA 30329"
+          : `${deliveryAddress?.street || "N/A"}<br />
+             ${deliveryAddress?.apt ? `${deliveryAddress.apt}<br />` : ""}
+             ${deliveryAddress?.city || ""}, ${deliveryAddress?.state || ""} ${deliveryAddress?.zip || ""}`
+      }
+    </td>
+  </tr>
+
 </table>
 
 ${orderData.customerMessage

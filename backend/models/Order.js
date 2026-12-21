@@ -14,6 +14,22 @@ const itemSchema = new mongoose.Schema({
   img: { type: String },
 });
 
+// Delivery address is required only for delivery orders.
+const deliveryAddressSchema = new mongoose.Schema(
+  {
+    street: { type: String, required: true },
+    apt: { type: String },
+    city: { type: String, required: true },
+    state: { type: String, required: true },
+    zip: { type: String, required: true },
+    fullAddress: { type: String },
+    distanceMiles: { type: Number },
+    fee: { type: Number, required: true },
+    customerMessage: { type: String },
+  },
+  { _id: false }
+);
+
 const orderSchema = new mongoose.Schema({
   orderNumber: { type: String, required: true, unique: true },
   items: [itemSchema], 
@@ -33,25 +49,29 @@ rewardsRedeemedCents: {
 coupon: { type: String },
 coupon: { type: String },     // which code was used
 orderType: { type: String },
+
+// How the customer will receive the order.
+  fulfillmentMethod: {
+    type: String,
+    enum: ["delivery", "pickup"],
+    required: true,
+  },
+
+
   total: { type: Number, required: true },
   customerName: { type: String, required: true },
   customerEmail: { type: String, required: true },
   customerPhone: { type: String, required: false },
   deliveryDate: { type: String, required: true },
   deliveryTime: { type: String, required: true },
+  // Required for delivery, optional for pickup.
   deliveryAddress: {
-    street: { type: String, required: true },
-    apt: { type: String },
-    city: { type: String, required: true },
-    state: { type: String, required: true },
-    zip: { type: String, required: true },
-    
-    fullAddress: { type: String },
-    distanceMiles: { type: Number },
-    fee: { type: Number, required: true }, // ✅ moved here
-    customerMessage: { type: String , required: false},
-
+    type: deliveryAddressSchema,
+    required: function () {
+      return this.fulfillmentMethod === "delivery";
+    },
   },
+
    // ✅ Add this:
     status: {
       type: String,
