@@ -2,6 +2,7 @@
 const crypto = require("crypto");
 const tenantConfigs = require("../config/tenantConfigs");
 const rewardsAccountSchema = require("../models/RewardsAccount");
+const orderSchema = require("../models/Order");
 const getTenantDB = require("../utils/getTenantDB");
 const sendRewardsVerificationEmail = require("../utils/sendRewardsVerificationEmail");
 
@@ -368,6 +369,7 @@ setRewardsSessionCookie(res, sessionToken);
   }
 };
 
+
 const getRewardsAccount = async (req, res) => {
   try {
     const { client } = req.params;
@@ -395,6 +397,10 @@ const getRewardsAccount = async (req, res) => {
       db.models.RewardsAccount ||
       db.model("RewardsAccount", rewardsAccountSchema);
 
+    const Order =
+      db.models.Order ||
+      db.model("Order", orderSchema);
+
     const account = await RewardsAccount.findOne({
       customerEmail: session.email,
       isVerified: true,
@@ -408,6 +414,37 @@ const getRewardsAccount = async (req, res) => {
       });
     }
 
+    // Get the order numbers from this customer's rewards transactions.
+    const orderNumbers = [
+      ...new Set(
+        (account.transactions || []).map(
+          (transaction) => transaction.orderNumber
+        )
+      ),
+    ];
+
+    // Retrieve the complete matching orders.
+    const orders = await Order.find({
+      customerEmail: session.email,
+      orderNumber: { $in: orderNumbers },
+    }).lean();
+
+    // Match each rewards transaction with its complete order.
+    const ordersByNumber = new Map(
+      orders.map((order) => [
+        String(order.orderNumber),
+        order,
+      ])
+    );
+
+    const transactions = (account.transactions || []).map(
+      (transaction) => ({
+        ...transaction,
+        order:
+          ordersByNumber.get(String(transaction.orderNumber)) || null,
+      })
+    );
+
     return res.status(200).json({
       success: true,
       authenticated: true,
@@ -416,8 +453,9 @@ const getRewardsAccount = async (req, res) => {
       rewardsBalance: account.balanceCents / 100,
       lifetimeEarned: account.lifetimeEarnedCents / 100,
       lifetimeRedeemed: account.lifetimeRedeemedCents / 100,
-      transactions: account.transactions || [],
+      transactions,
     });
+
   } catch (error) {
     console.error("Get rewards account error:", error);
 
@@ -427,6 +465,7 @@ const getRewardsAccount = async (req, res) => {
     });
   }
 };
+
 
 const logoutRewardsCustomer = (req, res) => {
   res.clearCookie(SESSION_COOKIE_NAME, {
